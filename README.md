@@ -21,7 +21,7 @@
 <p>Создадим каталог <strong>~/task23,</strong> а в нем Vagrantfile для развертывания виртуальных машин. В файле описаны две ВМ (<strong>server</strong> IP 192.168.56.10 и <strong>client</strong> IP 192.168.56.20) на Ubuntu 22.04. Файл прикладываю сюда.</p>
 <img width="1028" height="913" alt="image" src="https://github.com/user-attachments/assets/be13286e-4fd1-4d2d-841a-bb3d8258fc96" />
 <p>&nbsp;</p>
-<p><span style="font-weight: 400;">В Vagrantfile есть блок Ansible, запускающий плейбук provision.yaml, который мы создадим в этом же каталоге. Все действия по настройке будут производиться плейбуком.</span></p>
+<p><span style="font-weight: 400;">В Vagrantfile есть блок Ansible, запускающий плейбук provision.yaml, который мы создадим в этом же каталоге. Все основные действия по настройке будут производиться плейбуком.</span></p>
 <p><span style="font-weight: 400;">Файл инвентаризации hosts (создаем в этом же каталоге) хранит информацию для Ansible о том, как подключиться к хостам. Содержимое файла:</span></p>
 <pre>[clients]
 server ansible_host=192.168.56.10 ansible_user=vagrant ansible_ssh_private_key_file=./.vagrant/machines/server/virtualbox/private_key
