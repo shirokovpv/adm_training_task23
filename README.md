@@ -18,3 +18,142 @@
 <p>И изменить box_name и box_version (как в репозитории, если туда зайти).</p>
 <img width="613" height="401" alt="image" src="https://github.com/user-attachments/assets/d0e4e6b4-d4fa-4dd4-a7fd-dd4efddc78b9" />
 <p>******************************</p>
+<p>Создадим каталог <strong>~/task23,</strong> а в нем Vagrantfile для развертывания виртуальных машин. В файле описаны две ВМ (<strong>server</strong> IP 192.168.56.10 и <strong>client</strong> IP 192.168.56.20) на Ubuntu 22.04. Файл прикладываю сюда.</p>
+<img width="1028" height="913" alt="image" src="https://github.com/user-attachments/assets/be13286e-4fd1-4d2d-841a-bb3d8258fc96" />
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">В Vagrantfile есть блок Ansible, запускающий плейбук provision.yaml, который мы создадим в этом же каталоге. Все действия по настройке будут производиться плейбуком.</span></p>
+<p><span style="font-weight: 400;">Файл инвентаризации hosts (создаем в этом же каталоге) хранит информацию для Ansible о том, как подключиться к хостам. Содержимое файла:</span></p>
+<pre>[clients]
+server ansible_host=192.168.56.10 ansible_user=vagrant ansible_ssh_private_key_file=./.vagrant/machines/server/virtualbox/private_key
+client ansible_host=192.168.56.20 ansible_user=vagrant ansible_ssh_private_key_file=./.vagrant/machines/client/virtualbox/private_key
+</pre>
+<p><span style="font-weight: 400;">Также по ходу задания понадобятся вспомогательные файлы. Все файлы и плейбук прикладываю сюда.</span></p>
+<p>&nbsp;</p>
+<p><strong>1. TUN/TAP режимы VPN (настройка с помощью Ansible)</strong></p>
+<p><em>1) Устанавливаем нужные пакеты с помощью этого блока:</em></p>
+<pre>- name: Install packages # Ставим пакеты
+  hosts: all
+  become: true
+  tasks:
+    - name: Ensure openvpn package is installed # Ставим openvpn
+      ansible.builtin.apt:
+        name: openvpn
+        state: present
+        update_cache: yes
+    - name: Ensure iperf3 package is installed # Ставим iperf3
+      ansible.builtin.apt:
+        name: iperf3
+        state: present
+        update_cache: yes
+</pre>
+<p><em>2) Настраиваем хост server:</em></p>
+<p>Создадим два файла: конфигурационный файл OpenVPN server.conf и файл-юнит openvpn.service</p>
+<p>Содержимое файла server.conf:</p>
+<img width="460" height="240" alt="image" src="https://github.com/user-attachments/assets/00c96bde-d8ff-442a-b1d1-2c92cb25da66" />
+<p>&nbsp;</p>
+<p>Содержимое файла openvpn.service:</p>
+<img width="654" height="260" alt="image" src="https://github.com/user-attachments/assets/dbc20b0f-621f-4bd1-8a71-7319333de059" />
+<p>&nbsp;</p>
+<pre>- name: Setup server # Настраиваем сервер
+  hosts: server
+  become: true
+  tasks:
+    - name: Generate key # Создаем ключ
+      ansible.builtin.shell: openvpn --genkey secret /etc/openvpn/static.key
+    - name: Configure openvpn with a custom config file # Заполняем конфиг из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: server.conf
+        dest: /etc/openvpn/server.conf 
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Create service unit # Создаем сервис из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: openvpn.service
+        dest: /etc/systemd/system/openvpn@.service 
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Make sure a service unit is running # Запускаем сервис
+      ansible.builtin.systemd_service:
+        state: started
+        name: openvpn@server
+    - name: Make sure a service unit is enabled # Включаем сервис
+      ansible.builtin.systemd_service:
+        name: openvpn@server
+        enabled: true
+</pre>
+<p><em>3) Копируем сгенерированный на сервере ключ на клиент:</em></p>
+<pre>- name: Fetch file from source host to control node # Копируем ключ с сервера во временный каталог
+  hosts: server
+  become: true
+  tasks:
+    - name: Fetch the file
+      ansible.builtin.fetch:
+        src: /etc/openvpn/static.key
+        dest: /tmp/
+        flat: yes
+- name: Push file from control node to destination host # Копируем ключ на клиент
+  hosts: client
+  become: true
+  tasks:
+    - name: Copy the fetched file to the destination
+      ansible.builtin.copy:
+        src: /tmp/static.key 
+        dest: /etc/openvpn/
+        owner: root
+        group: root
+        mode: '0644'
+</pre>
+<p>Используем <strong>flat: yes</strong>, потому что fetch создает кучу подкаталогов в месте назначения (в зависимости от того, где лежал копируемый файл), а нам этого не надо.</p>
+<p><em>4) Настраиваем хост client:</em></p>
+<p>Понадобится конфигурационный файл OpenVPN client.conf и ранее созданный файл-юнит openvpn.service</p>
+<p>Содержимое файла client.conf:</p>
+<img width="654" height="279" alt="image" src="https://github.com/user-attachments/assets/3c63bbe3-1cc8-438f-b622-095a62931c7a" />
+<p>&nbsp;</p>
+<pre>- name: Setup client  # Настраиваем клиент
+  hosts: client
+  become: true
+  tasks:
+    - name: Configure openvpn with a custom config file # Заполняем конфиг из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: client.conf
+        dest: /etc/openvpn/server.conf 
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Create service unit # Создаем сервис из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: openvpn.service
+        dest: /etc/systemd/system/openvpn@.service 
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Make sure a service unit is running # Запускаем сервис
+      ansible.builtin.systemd_service:
+        state: started
+        name: openvpn@server
+    - name: Make sure a service unit is enabled # Включаем сервис
+      ansible.builtin.systemd_service:
+        name: openvpn@server
+        enabled: true
+</pre>
+<p>Плейбук готов, файлы готовы, можно запускать <code>vagrant up</code></p>
+<p><strong>Далее необходимо замерить скорость в туннеле (уже на хостах):</strong><span style="font-weight: 400;">&nbsp;</span></p>
+<ol>
+<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте 1 запускаем iperf3 в режиме сервера: iperf3 -s &amp;&nbsp;</span></li>
+<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте 2 запускаем iperf3 в режиме клиента и замеряем&nbsp; скорость в туннеле: iperf3 -c 10.10.10.1 -t 40 -i 5&nbsp;</span></li>
+</ol>
+<p><span style="font-weight: 400;">Повторяем пункты 1-2 для режима работы tun. </span><span style="font-weight: 400;"><br /></span><span style="font-weight: 400;">Меняем конфигурационные файлы сервера и клиента изменятся только в директиве dev. Делаем выводы о режимах, их достоинствах и недостатках.</span></p>
+
+
+
+
+
+
+
+
+
+
+
+
