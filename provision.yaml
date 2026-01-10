@@ -1,0 +1,101 @@
+---
+- name: Install packages # Ставим пакеты
+  hosts: all
+  become: true
+  tasks:
+    - name: Ensure openvpn package is installed # Ставим openvpn
+      ansible.builtin.apt:
+        name: openvpn
+        state: present
+        update_cache: yes
+        
+    - name: Ensure iperf3 package is installed # Ставим iperf3
+      ansible.builtin.apt:
+        name: iperf3
+        state: present
+        update_cache: yes
+    
+- name: Setup server # Настраиваем сервер
+  hosts: server
+  become: true
+  tasks:
+    - name: Generate key # Создаем ключ
+      ansible.builtin.shell: openvpn --genkey secret /etc/openvpn/static.key
+        
+    - name: Configure openvpn with a custom config file # Заполняем конфиг из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: server.conf
+        dest: /etc/openvpn/server.conf 
+        owner: root
+        group: root
+        mode: '0644'
+        
+    - name: Create service unit # Создаем сервис из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: openvpn.service
+        dest: /etc/systemd/system/openvpn@.service 
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Make sure a service unit is running # Запускаем сервис
+      ansible.builtin.systemd_service:
+        state: started
+        name: openvpn@server
+        
+    - name: Make sure a service unit is enabled # Включаем сервис
+      ansible.builtin.systemd_service:
+        name: openvpn@server
+        enabled: true
+
+- name: Fetch file from source host to control node # Копируем ключ с сервера во временный каталог
+  hosts: server
+  become: true
+  tasks:
+    - name: Fetch the file
+      ansible.builtin.fetch:
+        src: /etc/openvpn/static.key
+        dest: /tmp/
+        flat: yes
+        
+- name: Push file from control node to destination host # Копируем ключ на клиент
+  hosts: client
+  become: true
+  tasks:
+    - name: Copy the fetched file to the destination
+      ansible.builtin.copy:
+        src: /tmp/static.key 
+        dest: /etc/openvpn/
+        owner: root
+        group: root
+        mode: '0644'
+
+- name: Setup client  # Настраиваем клиент
+  hosts: client
+  become: true
+  tasks:
+    - name: Configure openvpn with a custom config file # Заполняем конфиг из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: client.conf
+        dest: /etc/openvpn/server.conf 
+        owner: root
+        group: root
+        mode: '0644'
+    
+    - name: Create service unit # Создаем сервис из шаблона (шаблон в этом же каталоге с плейбуком)
+      ansible.builtin.template:
+        src: openvpn.service
+        dest: /etc/systemd/system/openvpn@.service 
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Make sure a service unit is running # Запускаем сервис
+      ansible.builtin.systemd_service:
+        state: started
+        name: openvpn@server
+        
+    - name: Make sure a service unit is enabled # Включаем сервис
+      ansible.builtin.systemd_service:
+        name: openvpn@server
+        enabled: true
