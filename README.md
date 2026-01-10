@@ -141,8 +141,8 @@ client ansible_host=192.168.56.20 ansible_user=vagrant ansible_ssh_private_key_f
 <p>Плейбук готов, файлы готовы, можно запускать <code>vagrant up</code>. Запускаем, ждем.</p>
 <p><strong>Далее необходимо замерить скорость в туннеле (уже на хостах):</strong><span style="font-weight: 400;">&nbsp;</span></p>
 <ol>
-<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте 1 запускаем iperf3 в режиме сервера: <code>iperf3 -s &</code></span></li>
-<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте 2 запускаем iperf3 в режиме клиента и замеряем& скорость в туннеле: <code>iperf3 -c 10.10.10.1 -t 40 -i 5</code></span></li>
+<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте server запускаем iperf3 в режиме сервера: <code>iperf3 -s &</code></span></li>
+<li style="font-weight: 400;"><span style="font-weight: 400;">На хосте client запускаем iperf3 в режиме клиента и замеряем скорость в туннеле: <code>iperf3 -c 10.10.10.1 -t 40 -i 5</code></span></li>
 </ol>
 <p><span style="font-weight: 400;">Повторяем пункты 1-2 для режима работы tun. </span><span style="font-weight: 400;"><br /></span><span style="font-weight: 400;">Меняем конфигурационные файлы сервера и клиента (изменяем только tap на tun в директиве dev). Делаем выводы о режимах, их достоинствах и недостатках.</span></p>
 
