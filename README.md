@@ -138,7 +138,7 @@ client ansible_host=192.168.56.20 ansible_user=vagrant ansible_ssh_private_key_f
         name: openvpn@server
         enabled: true
 </pre>
-<p>Плейбук готов, файлы готовы, можно запускать <code>vagrant up</code></p>
+<p>Плейбук готов, файлы готовы, можно запускать <code>vagrant up</code>. Запускаем, ждем.</p>
 <p><strong>Далее необходимо замерить скорость в туннеле (уже на хостах):</strong><span style="font-weight: 400;">&nbsp;</span></p>
 <ol>
 <li style="font-weight: 400;"><span style="font-weight: 400;">На хосте 1 запускаем iperf3 в режиме сервера: iperf3 -s &amp;&nbsp;</span></li>
