@@ -253,13 +253,26 @@ persist-tun
 comp-lzo 
 verb 3
 </pre>
-<p><span style="font-weight: 400;"># Скопировать в одну директорию с client.conf файлы с сервера: &nbsp; &nbsp; </span> <span style="font-weight: 400;">&nbsp;&nbsp;&nbsp;</span></p>
+<p><span style="font-weight: 400;"># Скопировать в одну директорию с client.conf файлы с сервера:</span></p>
 <p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/ca.crt&nbsp;</span></p>
 <p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/issued/client.crt&nbsp;</span></p>
 <p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/private/client.key</span></p>
-<p><span style="font-weight: 400;">Далее можно проверить подключение с помощью: <code>openvpn --config client.conf</code></span></p>
-<p><span style="font-weight: 400;">При успешном подключении проверяем пинг по внутреннему IP адресу&nbsp; сервера в туннеле: <code>ping -c 4 10.10.10.1&nbsp;</code></span></p>
-<p><span style="font-weight: 400;">Также проверяем командой ip r (netstat -rn) на хостовой машине что сеть туннеля импортирована в таблицу маршрутизации. </span></p>
+<p>***</p>
+<p>Для этого можно использовать плагин vagrant-scp. Поскольку официальный репозиторий Vagrant не доступен, можно установить его так: <code>vagrant plugin install --plugin-clean-sources --plugin-source https://rubygems.org vagrant-scp</code></p>
+<p>При копировании используется пользователь vagrant, поэтому файлы надо сначала скопировать в /home/vagrant (иначе доступ не получим). Возможно, придется еще сменить владельца файлов на vagrant</p>
+<p>Команды будут выглядеть так:</p>
+<p>- с сервера к себе</p>
+<p>shirokovpv@SPB300:~/task23$ <code>vagrant scp server:/home/vagrant/ca.crt ./</code></p>
+<p>- от себя на клиент</p>
+<p>shirokovpv@SPB300:~/task23$ <code>vagrant scp ./ca.crt client:/home/vagrant</code></p>
+<p>***</p>
+<p><span style="font-weight: 400;">Далее можно проверить подключение с помощью: <code>openvpn --config client.conf --daemon</code></span></p>
+<p><span style="font-weight: 400;"><code>--daemon</code> позволяет подключаться в фоновом режиме, чтобы не запускать другой терминал.</span></p>
+<img width="808" height="123" alt="image" src="https://github.com/user-attachments/assets/dfc70c99-e15b-42e9-85a2-1d6112312897" />
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">Соединение установлено. Проверяем командой <code>netstat -rn</code>, что сеть туннеля импортирована в таблицу маршрутизации. </span></p>
+<img width="808" height="324" alt="image" src="https://github.com/user-attachments/assets/d0e2b75c-6478-4dd1-9cec-b63d08e2397b" />
+<p><span style="font-weight: 400;">Задание завершено.</span></p>
 
 
 
