@@ -139,12 +139,58 @@ client ansible_host=192.168.56.20 ansible_user=vagrant ansible_ssh_private_key_f
         enabled: true
 </pre>
 <p>Плейбук готов, файлы готовы, можно запускать <code>vagrant up</code>. Запускаем, ждем.</p>
+<img width="1099" height="349" alt="image" src="https://github.com/user-attachments/assets/618c6ef6-eeda-4b9b-90e6-488011789328" />
+<p>&nbsp;</p>
 <p><strong>Далее необходимо замерить скорость в туннеле (уже на хостах):</strong><span style="font-weight: 400;">&nbsp;</span></p>
 <ol>
 <li style="font-weight: 400;"><span style="font-weight: 400;">На хосте server запускаем iperf3 в режиме сервера: <code>iperf3 -s &</code></span></li>
 <li style="font-weight: 400;"><span style="font-weight: 400;">На хосте client запускаем iperf3 в режиме клиента и замеряем скорость в туннеле: <code>iperf3 -c 10.10.10.1 -t 40 -i 5</code></span></li>
 </ol>
-<p><span style="font-weight: 400;">Повторяем пункты 1-2 для режима работы tun. </span><span style="font-weight: 400;"><br /></span><span style="font-weight: 400;">Меняем конфигурационные файлы сервера и клиента (изменяем только tap на tun в директиве dev). Делаем выводы о режимах, их достоинствах и недостатках.</span></p>
+<img width="1635" height="576" alt="image" src="https://github.com/user-attachments/assets/380623f6-854a-4e8a-9920-cff7f514cbca" />
+<p>&nbsp;</p>
+<p><span style="font-weight: 400;">Повторяем пункты 1-2 для режима работы tun. </span><span style="font-weight: 400;"><br /></span><span style="font-weight: 400;">Меняем конфигурационные файлы сервера и клиента (изменяем только tap на tun в директиве dev), перезагружаем сервис и снова запускаем iperf3.</span></p>
+<img width="1635" height="576" alt="image" src="https://github.com/user-attachments/assets/418b966e-071f-427a-81bb-0f9eef0aab46" />
+<img width="1635" height="576" alt="image" src="https://github.com/user-attachments/assets/5aa1806a-2237-465c-8bf5-7f536eaf708d" />
+<p>&nbsp;</p>
+<div class="Fv6NCb" data-sfc-cp="" data-ved="2ahUKEwj766q1lIOSAxV90PACHWg9EpQQ-q4QegQIBxAA" data-processed="true">
+<table class="NRefec" data-animation-nesting="" data-processed="true">
+<tbody data-processed="true">
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<th class="iry6k" colspan="undefined" data-sfc-cp="" data-processed="true">Характеристика<button class="rBl3me" tabindex="0" data-amic="true" data-icl-uuid="4cc858ad-a010-49a3-abb7-865c133228f3" data-wiz-attrbind="disabled=iKTGo_2a/C5gNJc;class=iKTGo_2a/UpSNec" data-ved="2ahUKEwj766q1lIOSAxV90PACHWg9EpQQye0OegQIBxAB" data-processed="true"></button></th>
+<th class="iry6k" colspan="undefined" data-sfc-cp="" data-processed="true">TUN</th>
+<th class="iry6k" colspan="undefined" data-sfc-cp="" data-processed="true">TAP</th>
+</tr>
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true"><strong class="Yjhzub" data-processed="true">Уровень OSI</strong></td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Сетевой (уровень 3)</td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Канальный (уровень 2)</td>
+</tr>
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true"><strong class="Yjhzub" data-processed="true">Работает с</strong></td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">IP-пакетами</td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Кадрами Ethernet</td>
+</tr>
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true"><strong class="Yjhzub" data-processed="true">Назначение</strong></td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Маршрутизация, виртуальные IP-сети</td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Мостовые соединения (Bridge), LAN-эмуляция</td>
+</tr>
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true"><strong class="Yjhzub" data-processed="true">Трафик</strong></td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Только IP</td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">IP и не-IP (ARP, IPX, MAC)</td>
+</tr>
+<tr class="cZCYO" data-sfc-cp="" data-processed="true">
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true"><strong class="Yjhzub" data-processed="true">Адресация</strong></td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Использует IP-адреса</td>
+<td class="cOeeGf" colspan="undefined" data-sfc-cp="" data-processed="true">Использует MAC-адреса</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="Y3BBE" data-sfc-cp="" data-hveid="CAgQAA" data-processed="true">Выбор зависит от задачи: TUN для маршрутизации IP-трафика, TAP &mdash; для создания прозрачной локальной сети с полным Ethernet-функционалом.<span class="uJ19be notranslate" data-wiz-uids="iKTGo_37,iKTGo_38" data-processed="true"><span class="vKEkVd" data-animation-atomic="" data-wiz-attrbind="class=iKTGo_36/TKHnVd" data-processed="true">&nbsp;</span></span></div>
+
+
 
 
 
