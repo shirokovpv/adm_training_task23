@@ -189,9 +189,77 @@ client ansible_host=192.168.56.20 ansible_user=vagrant ansible_ssh_private_key_f
 </table>
 </div>
 <div class="Y3BBE" data-sfc-cp="" data-hveid="CAgQAA" data-processed="true">Выбор зависит от задачи: TUN для маршрутизации IP-трафика, TAP &mdash; для создания прозрачной локальной сети с полным Ethernet-функционалом.<span class="uJ19be notranslate" data-wiz-uids="iKTGo_37,iKTGo_38" data-processed="true"><span class="vKEkVd" data-animation-atomic="" data-wiz-attrbind="class=iKTGo_36/TKHnVd" data-processed="true">&nbsp;</span></span></div>
-
-
-
+<p>&nbsp;</p>
+<p><strong>2. RAS на базе OpenVPN</strong></p>
+<p><em>1) Настройка сервера:</em><span style="font-weight: 400;">&nbsp;</span></p>
+<p><span style="font-weight: 400;">#Останавливаем сервис</span></p>
+<p><span style="font-weight: 400;"><code>systemctl stop openvpn@server</code></span></p>
+<p># Устанавливаем необходимые пакеты</p>
+<p><code><span style="font-weight: 400;">apt install easy-rsa</span></code></p>
+<p># Инициализируем PKI</p>
+<p><code>cd /usr/share/easy-rsa</code></p>
+<p><code>./easyrsa init-pki</code></p>
+<p><code>./easyrsa build-ca</code></p>
+<p># Генерируем необходимые ключи и сертификаты для сервера&nbsp;</p>
+<p><code><span style="font-weight: 400;">echo 'rasvpn' | /usr/share/easy-rsa/easyrsa gen-req server nopass</span></code></p>
+<p><code><span style="font-weight: 400;">echo 'yes' | /usr/share/easy-rsa/easyrsa sign-req server server&nbsp;</span></code></p>
+<p><code><span style="font-weight: 400;">/usr/share/easy-rsa/easyrsa gen-dh</span></code></p>
+<p><code><span style="font-weight: 400;">openvpn --genkey secret ca.key</span></code></p>
+<p># Генерируем необходимые ключи и сертификаты для клиента</p>
+<p><code><span style="font-weight: 400;">echo 'client' | /usr/share/easy-rsa/easyrsa gen-req client nopass</span></code></p>
+<p><code><span style="font-weight: 400;">echo 'yes' | /usr/share/easy-rsa/easyrsa sign-req client client</span></code></p>
+<p># Изменяем конфигурационный файл сервера</p>
+<p><code>nano /etc/openvpn/server.conf</code></p>
+<p># Содержимое файла server.conf</p>
+<pre>port 1207 
+proto udp 
+dev tun 
+ca /usr/share/easy-rsa/pki/ca.crt 
+cert /usr/share/easy-rsa/pki/issued/server.crt 
+key /usr/share/easy-rsa/pki/private/server.key 
+dh /usr/share/easy-rsa/pki/dh.pem 
+server 10.10.10.0 255.255.255.0 
+ifconfig-pool-persist ipp.txt 
+client-to-client 
+client-config-dir /etc/openvpn/client 
+keepalive 10 120 
+comp-lzo 
+persist-key 
+persist-tun 
+status /var/log/openvpn-status.log 
+log /var/log/openvpn.log 
+verb 3
+</pre>
+<img width="650" height="448" alt="image" src="https://github.com/user-attachments/assets/969eaf6a-8bca-4ed7-9995-f04a196f2359" />
+<p>&nbsp;</p>
+<p># Зададим параметр iroute для клиента</p>
+<p><code>echo 'iroute 10.10.10.0 255.255.255.0' &gt; /etc/openvpn/client/client</code></p>
+<p># Запускаем сервис</p>
+<p><code><span style="font-weight: 400;">systemctl start openvpn@server</span></code></p>
+<p><span style="font-weight: 400;"><em>2) На клиенте:</em></span></p>
+<p><span style="font-weight: 400;"># Необходимо создать файл client.conf со следующим содержимым:</span></p>
+<pre>dev tun 
+proto udp 
+remote 192.168.56.10 1207 
+client 
+resolv-retry infinite 
+remote-cert-tls server 
+ca ./ca.crt 
+cert ./client.crt 
+key ./client.key 
+route 192.168.56.0 255.255.255.0 
+persist-key 
+persist-tun 
+comp-lzo 
+verb 3
+</pre>
+<p><span style="font-weight: 400;"># Скопировать в одну директорию с client.conf файлы с сервера: &nbsp; &nbsp; </span> <span style="font-weight: 400;">&nbsp;&nbsp;&nbsp;</span></p>
+<p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/ca.crt&nbsp;</span></p>
+<p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/issued/client.crt&nbsp;</span></p>
+<p><span style="font-weight: 400;">/usr/share/easy-rsa/pki/private/client.key</span></p>
+<p><span style="font-weight: 400;">Далее можно проверить подключение с помощью: <code>openvpn --config client.conf</code></span></p>
+<p><span style="font-weight: 400;">При успешном подключении проверяем пинг по внутреннему IP адресу&nbsp; сервера в туннеле: <code>ping -c 4 10.10.10.1&nbsp;</code></span></p>
+<p><span style="font-weight: 400;">Также проверяем командой ip r (netstat -rn) на хостовой машине что сеть туннеля импортирована в таблицу маршрутизации. </span></p>
 
 
 
